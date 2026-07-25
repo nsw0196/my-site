@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en" id="htmlRoot">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="pageTitle">FET Doping Concentration Extraction Tool</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#161d2e; --panel2:#1c2438; --border:#2a3450;
+    --text:#e8ecf5; --muted:#8b95ab; --accent:#4f8cff; --accent2:#22c1a4;
+    --glow:#ffd54f; --glow2:#ffb300; --danger:#ff6b6b;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Pretendard,Roboto,sans-serif;
+    background:linear-gradient(180deg,#0b0f19,#0f1420 400px); color:var(--text);
+    padding:24px;
+  }
+  .header-row{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:16px;}
+  h1{font-size:20px; margin:0 0 4px;}
+  .subtitle{color:var(--muted); font-size:13px; margin:0; max-width:720px;}
+  .lang-toggle{display:flex; gap:4px; background:var(--panel2); border:1px solid var(--border); border-radius:999px; padding:3px; flex-shrink:0;}
+  .lang-btn{
+    border:none; background:transparent; color:var(--muted); font-size:12px; font-weight:700;
+    padding:7px 14px; border-radius:999px; cursor:pointer; transition:.15s;
+  }
+  .lang-btn.active{background:var(--accent); color:#fff;}
+  .layout{display:flex; gap:20px; align-items:flex-start; flex-wrap:wrap;}
+  .panel-left{flex:1 1 420px; min-width:340px;}
+  .panel-right{flex:1 1 480px; min-width:360px; position:sticky; top:20px;}
+  .card{
+    background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:16px 18px; margin-bottom:16px;
+  }
+  .card h2{font-size:14px; margin:0 0 12px; color:var(--text); display:flex; align-items:center; gap:8px;}
+  .card h2 .badge{font-size:10px; background:var(--accent); color:#fff; border-radius:10px; padding:2px 8px; font-weight:600;}
+  label{display:block; font-size:12.5px; color:var(--muted); margin-bottom:4px;}
+  .field{margin-bottom:12px; cursor:pointer;}
+  .field input, .field select, .field textarea{
+    width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    border-radius:8px; padding:9px 10px; font-size:13.5px; outline:none; transition:border-color .15s, box-shadow .15s;
+    font-family:inherit;
+  }
+  .field textarea{resize:vertical; min-height:78px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; line-height:1.5;}
+  .field input:focus, .field select:focus, .field textarea:focus{
+    border-color:var(--glow2); box-shadow:0 0 0 3px rgba(255,179,0,.18);
+  }
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .hint{font-size:11px; color:var(--muted); margin-top:3px;}
+  .tabs{display:flex; gap:6px; margin-bottom:14px;}
+  .tab-btn{
+    flex:1; padding:9px 8px; border-radius:8px; border:1px solid var(--border); background:var(--panel2);
+    color:var(--muted); font-size:12.5px; cursor:pointer; font-weight:600; transition:.15s;
+  }
+  .tab-btn.active{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+  button.compute{
+    width:100%; padding:11px; border:none; border-radius:9px; background:linear-gradient(135deg,var(--accent),#6a5cff);
+    color:#fff; font-size:13.5px; font-weight:700; cursor:pointer; margin-top:6px;
+  }
+  button.compute:hover{filter:brightness(1.08);}
+  .result-box{
+    margin-top:14px; padding:14px; border-radius:10px; background:#0e2a24; border:1px solid #1f4d42;
+    display:none;
+  }
+  .result-box.show{display:block;}
+  .result-box .value{font-size:22px; font-weight:800; color:var(--accent2); font-family:ui-monospace,Menlo,monospace;}
+  .result-box .label{font-size:12px; color:#8fd9c9; margin-bottom:2px;}
+  .result-box .formula{font-size:11.5px; color:var(--muted); margin-top:8px; font-family:ui-monospace,monospace; line-height:1.6;}
+  .error-box{
+    margin-top:10px; padding:10px 12px; border-radius:8px; background:#2a1418; border:1px solid #5c2530;
+    color:var(--danger); font-size:12.5px; display:none;
+  }
+  .error-box.show{display:block;}
+
+  /* diagram panel */
+  .diagram-card{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px;}
+  .diagram-card h2{font-size:13px; margin:0 0 4px;}
+  .diagram-card .caption{font-size:11.5px; color:var(--muted); margin:0 0 12px;}
+  svg{width:100%; height:auto; display:block; background:#0c1220; border-radius:10px; border:1px solid var(--border);}
+  .svg-wrap{margin-bottom:14px;}
+  .svg-title{font-size:11px; color:var(--muted); margin:0 0 6px; text-transform:uppercase; letter-spacing:.04em;}
+
+  .legend{display:flex; gap:14px; flex-wrap:wrap; font-size:11px; color:var(--muted); margin-top:6px;}
+  .legend span{display:inline-flex; align-items:center; gap:5px;}
+  .legend i{width:10px; height:10px; border-radius:3px; display:inline-block;}
+
+  /* glow effect */
+  .glowing{ animation: glowPulse 1.15s ease-in-out infinite; }
+  @keyframes glowPulse{
+    0%,100%{ filter:drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 8px var(--glow2)); }
+    50%{ filter:drop-shadow(0 0 9px var(--glow)) drop-shadow(0 0 20px var(--glow2)); }
+  }
+  text{font-family:inherit; user-select:none;}
+</style>
+</head>
+<body>
+
+<div class="header-row">
+  <div>
+    <h1 data-i18n="h1"></h1>
+    <p class="subtitle" data-i18n="subtitle"></p>
+  </div>
+  <div class="lang-toggle">
+    <button class="lang-btn" id="langEnBtn" onclick="setLang('en')">EN</button>
+    <button class="lang-btn" id="langKoBtn" onclick="setLang('ko')">한글</button>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- LEFT: inputs -->
+  <div class="panel-left">
+
+    <div class="card">
+      <h2><span data-i18n="cardStructureTitle"></span> <span class="badge">STRUCTURE</span></h2>
+
+      <div class="row2">
+        <div class="field" data-target="dim-L dim-L-top channel-region">
+          <label for="inL" data-i18n="labelL"></label>
+          <input type="number" id="inL" step="any" value="1.0">
+        </div>
+        <div class="field" data-target="dim-W-top">
+          <label for="inW" data-i18n="labelW"></label>
+          <input type="number" id="inW" step="any" value="10.0">
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field" data-target="oxide-layer dim-tox">
+          <label for="inTox" data-i18n="labelTox"></label>
+          <input type="number" id="inTox" step="any" value="5.0">
+        </div>
+        <div class="field" data-target="oxide-layer oxide-pattern">
+          <label for="inEox" data-i18n="labelEox"></label>
+          <input type="number" id="inEox" step="any" value="3.9">
+        </div>
+      </div>
+
+      <div class="field" data-target="substrate source-region drain-region carrier-symbols topview-gate">
+        <label for="carrierType" data-i18n="labelCarrier"></label>
+        <select id="carrierType">
+          <option value="p-sub" data-i18n="optPsub"></option>
+          <option value="n-sub" data-i18n="optNsub"></option>
+        </select>
+      </div>
+
+      <div class="field" data-target="carrier-symbols">
+        <label for="inQ" data-i18n="labelQ"></label>
+        <input type="number" id="inQ" step="any" value="1.602176634e-19">
+        <div class="hint" data-i18n="hintQ"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="cardMethodTitle"></h2>
+      <div class="tabs">
+        <button class="tab-btn active" id="tabBtnVth" data-i18n="tabVth" onclick="switchTab('vth')"></button>
+        <button class="tab-btn" id="tabBtnCv" data-i18n="tabCv" onclick="switchTab('cv')"></button>
+      </div>
+
+      <!-- Vth method -->
+      <div class="tab-panel active" id="panelVth">
+        <div class="row2">
+          <div class="field" data-target="gate-metal topview-gate">
+            <label for="inVth" data-i18n="labelVth"></label>
+            <input type="number" id="inVth" step="any" value="0.5">
+          </div>
+          <div class="field" data-target="gate-metal topview-gate">
+            <label for="inVfb" data-i18n="labelVfb"></label>
+            <input type="number" id="inVfb" step="any" value="-0.9">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field" data-target="substrate">
+            <label for="inEpsSi" data-i18n="labelEpsSi"></label>
+            <input type="number" id="inEpsSi" step="any" value="11.7">
+          </div>
+          <div class="field" data-target="substrate">
+            <label for="inNi" data-i18n="labelNi"></label>
+            <input type="number" id="inNi" step="any" value="1.5e10">
+          </div>
+        </div>
+        <div class="field" data-target="substrate carrier-symbols">
+          <label for="inT" data-i18n="labelT"></label>
+          <input type="number" id="inT" step="any" value="300">
+        </div>
+
+        <button class="compute" data-i18n="btnComputeVth" onclick="computeVth()"></button>
+        <div class="error-box" id="errVth"></div>
+        <div class="result-box" id="resVth">
+          <div class="label" id="resVthLabel"></div>
+          <div class="value" id="resVthValue">-</div>
+          <div class="formula" id="resVthFormula"></div>
+        </div>
+      </div>
+
+      <!-- C-V method -->
+      <div class="tab-panel" id="panelCv">
+        <div class="field" data-target="substrate">
+          <label for="inEpsSi2" data-i18n="labelEpsSi"></label>
+          <input type="number" id="inEpsSi2" step="any" value="11.7">
+        </div>
+
+        <div class="row2">
+          <div class="field" data-target="depletion-region">
+            <label for="capUnit" data-i18n="labelCapUnit"></label>
+            <select id="capUnit">
+              <option value="1e-15" selected>fF</option>
+              <option value="1e-12">pF</option>
+              <option value="1e-9">nF</option>
+              <option value="1">F</option>
+            </select>
+          </div>
+          <div class="field" data-target="dim-W-top dim-L-top">
+            <label data-i18n="labelArea"></label>
+            <input type="text" id="areaPreview" disabled>
+          </div>
+        </div>
+
+        <div class="field" data-target="depletion-region substrate">
+          <label for="cvData" data-i18n="labelCvData"></label>
+          <textarea id="cvData">-2.0, 1.70
+-1.6, 1.90
+-1.2, 2.00
+-0.8, 2.30
+-0.4, 2.60
+0.0, 3.20</textarea>
+          <div class="hint" data-i18n="hintCvData"></div>
+        </div>
+
+        <button class="compute" data-i18n="btnComputeCv" onclick="computeCv()"></button>
+        <div class="error-box" id="errCv"></div>
+        <div class="result-box" id="resCv">
+          <div class="label" id="resCvLabel"></div>
+          <div class="value" id="resCvValue">-</div>
+          <div class="formula" id="resCvFormula"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: diagram -->
+  <div class="panel-right">
+    <div class="diagram-card">
+      <h2 data-i18n="diagramTitle"></h2>
+      <p class="caption" data-i18n="diagramCaption"></p>
+
+      <div class="svg-wrap">
+        <p class="svg-title" data-i18n="svgTitleCross"></p>
+        <svg id="crossSvg" viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#8b95ab"/>
+            </marker>
+            <marker id="arrowStart" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#8b95ab"/>
+            </marker>
+            <pattern id="hatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="6" stroke="#9ec9ff" stroke-width="1.5"/>
+            </pattern>
+          </defs>
+
+          <!-- substrate bulk -->
+          <rect id="substrate" x="40" y="110" width="560" height="250" rx="4" fill="#f8d7e0" opacity="0.9"/>
+          <text id="substrateLabel" x="320" y="345" text-anchor="middle" font-size="12" fill="#3a2530"></text>
+
+          <!-- carrier symbols -->
+          <g id="carrier-symbols" fill="#c2185b" font-size="13" font-weight="700" text-anchor="middle"></g>
+
+          <!-- depletion region hints near junctions -->
+          <g id="depletion-region" fill="none" stroke="#7dd3fc" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85">
+            <rect x="185" y="105" width="18" height="70" rx="3"/>
+            <rect x="437" y="105" width="18" height="70" rx="3"/>
+          </g>
+
+          <!-- source / drain -->
+          <rect id="source-region" x="100" y="110" width="90" height="55" rx="3" fill="#3b82f6"/>
+          <rect id="drain-region" x="450" y="110" width="90" height="55" rx="3" fill="#3b82f6"/>
+          <text x="145" y="142" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">S</text>
+          <text x="495" y="142" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">D</text>
+
+          <!-- channel -->
+          <rect id="channel-region" x="190" y="110" width="260" height="7" fill="#ffe082"/>
+
+          <!-- oxide -->
+          <rect id="oxide-layer" x="190" y="88" width="260" height="22" fill="#bcdcff" stroke="#6ea8e8"/>
+          <rect id="oxide-pattern" x="190" y="88" width="260" height="22" fill="url(#hatch)" opacity="0.55"/>
+          <text x="320" y="102" text-anchor="middle" font-size="10.5" fill="#1c3a5e">Gate Oxide</text>
+
+          <!-- gate metal -->
+          <rect id="gate-metal" x="190" y="55" width="260" height="30" rx="3" fill="#3a4358" stroke="#5a6580"/>
+          <text x="320" y="74" text-anchor="middle" font-size="12" fill="#e8ecf5" font-weight="700">Gate</text>
+
+          <!-- contacts -->
+          <rect x="300" y="25" width="40" height="30" fill="#5a6580"/>
+          <text x="320" y="18" text-anchor="middle" font-size="11" fill="#8b95ab">G</text>
+          <line x1="145" y1="110" x2="145" y2="90" stroke="#8b95ab" stroke-width="2"/>
+          <line x1="495" y1="110" x2="495" y2="90" stroke="#8b95ab" stroke-width="2"/>
+          <line x1="320" y1="360" x2="320" y2="380" stroke="#8b95ab" stroke-width="2"/>
+          <text x="320" y="396" text-anchor="middle" font-size="11" fill="#8b95ab">B</text>
+
+          <!-- dim: tox -->
+          <line id="dim-tox" x1="465" y1="88" x2="465" y2="110" stroke="#8b95ab" stroke-width="1.4" marker-end="url(#arrow)" marker-start="url(#arrowStart)"/>
+          <text x="475" y="102" font-size="10.5" fill="#8b95ab">t_ox</text>
+
+          <!-- dim: L -->
+          <line x1="190" y1="110" x2="190" y2="132" stroke="#5a6580" stroke-width="1"/>
+          <line x1="450" y1="110" x2="450" y2="132" stroke="#5a6580" stroke-width="1"/>
+          <line id="dim-L" x1="190" y1="128" x2="450" y2="128" stroke="#8b95ab" stroke-width="1.4" marker-end="url(#arrow)" marker-start="url(#arrowStart)"/>
+          <text x="320" y="145" text-anchor="middle" font-size="11" fill="#8b95ab">L</text>
+        </svg>
+      </div>
+
+      <div class="svg-wrap">
+        <p class="svg-title" data-i18n="svgTitleTop"></p>
+        <svg id="topSvg" viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow2" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#8b95ab"/>
+            </marker>
+            <marker id="arrow2Start" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#8b95ab"/>
+            </marker>
+          </defs>
+          <rect x="100" y="90" width="90" height="120" fill="#3b82f6" rx="3"/>
+          <rect x="450" y="90" width="90" height="120" fill="#3b82f6" rx="3"/>
+          <rect id="topview-gate" x="190" y="90" width="260" height="120" fill="#3a4358" opacity="0.85" rx="3"/>
+          <text x="145" y="155" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">S</text>
+          <text x="495" y="155" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">D</text>
+          <text x="320" y="155" text-anchor="middle" font-size="12" fill="#e8ecf5" font-weight="700">Gate</text>
+
+          <!-- dim L -->
+          <line x1="190" y1="210" x2="190" y2="228" stroke="#5a6580" stroke-width="1"/>
+          <line x1="450" y1="210" x2="450" y2="228" stroke="#5a6580" stroke-width="1"/>
+          <line id="dim-L-top" x1="190" y1="224" x2="450" y2="224" stroke="#8b95ab" stroke-width="1.4" marker-end="url(#arrow2)" marker-start="url(#arrow2Start)"/>
+          <text x="320" y="242" text-anchor="middle" font-size="11" fill="#8b95ab">L</text>
+
+          <!-- dim W -->
+          <line x1="540" y1="90" x2="562" y2="90" stroke="#5a6580" stroke-width="1"/>
+          <line x1="540" y1="210" x2="562" y2="210" stroke="#5a6580" stroke-width="1"/>
+          <line id="dim-W-top" x1="558" y1="90" x2="558" y2="210" stroke="#8b95ab" stroke-width="1.4" marker-end="url(#arrow2)" marker-start="url(#arrow2Start)"/>
+          <text x="600" y="153" text-anchor="middle" font-size="11" fill="#8b95ab">W</text>
+        </svg>
+      </div>
+
+      <div class="legend">
+        <span><i style="background:#f8d7e0"></i><span data-i18n="legendSubstrate"></span></span>
+        <span><i style="background:#3b82f6"></i>Source/Drain (n+/p+)</span>
+        <span><i style="background:#bcdcff"></i>Gate Oxide</span>
+        <span><i style="background:#3a4358"></i><span data-i18n="legendGate"></span></span>
+        <span><i style="background:#ffd54f"></i><span data-i18n="legendGlow"></span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- i18n ----------
+const I18N = {
+  pageTitle: {en:"FET Doping Concentration Extraction Tool", ko:"FET 도핑 농도(Doping Concentration) 추출 도구"},
+  h1: {en:"FET Doping Concentration Extraction Tool", ko:"FET 도핑 농도(Doping Concentration) 추출 도구"},
+  subtitle: {en:"Compute the channel doping concentration (Na or Nd) from the channel/gate-oxide structure and electrical measurements. Click an input field to highlight the corresponding location on the FET diagram.",
+             ko:"채널/게이트 산화막 구조와 전기적 측정값으로부터 채널 도핑 농도(Na 또는 Nd)를 계산합니다. 입력 필드를 클릭하면 오른쪽 FET 개형에서 해당 위치가 강조됩니다."},
+  cardStructureTitle: {en:"Common Structural Parameters", ko:"공통 구조 파라미터"},
+  labelL: {en:"Channel length L (μm)", ko:"채널 길이 L (μm)"},
+  labelW: {en:"Channel width W (μm)", ko:"채널 폭 W (μm)"},
+  labelTox: {en:"Gate oxide thickness t_ox (nm)", ko:"게이트 산화막 두께 t_ox (nm)"},
+  labelEox: {en:"Oxide relative permittivity ε_ox (r)", ko:"산화막 비유전율 ε_ox (r)"},
+  labelCarrier: {en:"Carrier type / substrate type", ko:"캐리어 타입 / 기판 타입"},
+  optPsub: {en:"p-type substrate (NMOS) → derive Na (acceptor concentration)", ko:"p-type 기판 (NMOS) → Na(억셉터 농도) 도출"},
+  optNsub: {en:"n-type substrate (PMOS) → derive Nd (donor concentration)", ko:"n-type 기판 (PMOS) → Nd(도너 농도) 도출"},
+  labelQ: {en:"Elementary charge q (C)", ko:"기본 전하량 q (C)"},
+  hintQ: {en:"Usually left at the elementary charge (1.602×10⁻¹⁹ C).", ko:"보통 소자전하량(1.602×10⁻¹⁹ C) 그대로 사용합니다."},
+  cardMethodTitle: {en:"Doping Concentration Extraction Method", ko:"도핑 농도 추출 방식"},
+  tabVth: {en:"Threshold Voltage Method", ko:"Threshold Voltage 방법"},
+  tabCv: {en:"C-V (Mott–Schottky) Method", ko:"C-V (Mott–Schottky) 방법"},
+  labelVth: {en:"Measured threshold voltage V_th (V)", ko:"측정 문턱전압 V_th (V)"},
+  labelVfb: {en:"Flat-band voltage V_fb (V)", ko:"플랫밴드 전압 V_fb (V)"},
+  labelEpsSi: {en:"Semiconductor relative permittivity ε_si (r)", ko:"반도체 비유전율 ε_si (r)"},
+  labelNi: {en:"Intrinsic carrier concentration n_i (cm⁻³)", ko:"진성 캐리어 농도 n_i (cm⁻³)"},
+  labelT: {en:"Temperature T (K) — used for thermal voltage kT/q", ko:"온도 T (K) — 열전압 kT/q 계산용"},
+  btnComputeVth: {en:"Compute Na / Nd", ko:"Na / Nd 계산"},
+  labelCapUnit: {en:"Input capacitance unit", ko:"입력 커패시턴스 단위"},
+  labelArea: {en:"Device area A = W × L", ko:"소자 면적 A = W × L"},
+  areaPreviewDefault: {en:"auto-filled on compute", ko:"계산 시 자동 반영"},
+  labelCvData: {en:'C–V data (one "V, C" pair per line)', ko:'C–V 데이터 (한 줄당 "V, C" 형식)'},
+  hintCvData: {en:"Reverse/forward gate-body or junction C-V sweep data. Na (or Nd) is derived from the slope of 1/C² vs V.",
+               ko:"역방향/순방향 게이트-바디 또는 접합 C-V 스윕 데이터. 1/C² vs V 기울기로부터 Na(또는 Nd)를 도출합니다."},
+  btnComputeCv: {en:"Compute Na / Nd (1/C² slope method)", ko:"Na / Nd 계산 (1/C² 기울기법)"},
+  diagramTitle: {en:"FET Structure (the clicked quantity is highlighted)", ko:"FET 개형 (클릭한 물리량이 강조 표시됩니다)"},
+  diagramCaption: {en:"Click or focus an input field to make the corresponding location glow in yellow.", ko:"입력 필드를 클릭/포커스하면 대응되는 위치가 노란색으로 발광합니다."},
+  svgTitleCross: {en:"Cross-section View", ko:"단면도 (Cross-section)"},
+  svgTitleTop: {en:"Top View — shows channel width W", ko:"상면도 (Top view) — 채널 폭 W 확인용"},
+  legendSubstrate: {en:"Substrate", ko:"기판(Substrate)"},
+  legendGate: {en:"Gate electrode", ko:"Gate 전극"},
+  legendGlow: {en:"Selected input highlight (glow)", ko:"선택된 입력 강조(glow)"},
+  substratePLabel: {en:"p-type substrate (Body)", ko:"p-type 기판 (Body)"},
+  substrateNLabel: {en:"n-type substrate (Body)", ko:"n-type 기판 (Body)"},
+  resultNa: {en:"Na (acceptor concentration)", ko:"Na (억셉터 농도)"},
+  resultNd: {en:"Nd (donor concentration)", ko:"Nd (도너 농도)"},
+  notComputable: {en:"could not be computed", ko:"계산 불가"},
+  errAllNumbers: {en:"Please enter valid numeric values for all fields.", ko:"모든 값을 올바른 숫자로 입력하세요."},
+  errPositive: {en:"Thickness, permittivity, temperature, and charge must all be greater than 0.", ko:"두께/유전율/온도/전하량은 0보다 커야 합니다."},
+  errSameVth: {en:"V_th and V_fb are equal. Please enter a valid threshold-voltage difference.", ko:"V_th 와 V_fb 가 동일합니다. 유효한 문턱전압 차이를 입력하세요."},
+  errNoRoot: {en:"No solution found within the reasonable range (1e12–1e21 cm⁻³) for the given values. Please check your inputs.", ko:"주어진 값으로는 합리적 범위(1e12~1e21 cm⁻³) 내에서 해를 찾을 수 없습니다. 입력값을 확인하세요."},
+  errStructNumbers: {en:"Please enter valid numbers for the structural parameters (L, W), permittivity, and charge.", ko:"구조 파라미터(L, W)와 유전율, 전하량을 올바르게 입력하세요."},
+  errStructPositive: {en:"L, W, ε_si, and q must all be greater than 0.", ko:"L, W, ε_si, q는 0보다 커야 합니다."},
+  errCvMin2: {en:"C-V data must contain at least 2 valid (V, C) pairs.", ko:"C-V 데이터가 최소 2개 이상의 유효한 (V, C) 쌍이어야 합니다."},
+  errSameV: {en:"All entered V values are identical. Please enter data measured at different V values.", ko:"입력된 V 값들이 모두 동일합니다. 서로 다른 V에서 측정된 데이터를 입력하세요."},
+  errZeroSlope: {en:"The computed slope is 0, so the doping concentration cannot be derived.", ko:"기울기가 0으로 계산되어 도핑 농도를 도출할 수 없습니다."}
+};
+let LANG = 'en';
+function t(key){ return (I18N[key] && I18N[key][LANG]) || key; }
+
+function applyStaticI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.getElementById('pageTitle').textContent = t('pageTitle');
+  document.title = t('pageTitle');
+  document.getElementById('htmlRoot').setAttribute('lang', LANG);
+  if(!areaComputed){
+    document.getElementById('areaPreview').value = t('areaPreviewDefault');
+  }
+  document.getElementById('langEnBtn').classList.toggle('active', LANG==='en');
+  document.getElementById('langKoBtn').classList.toggle('active', LANG==='ko');
+}
+function setLang(lang){
+  LANG = lang;
+  applyStaticI18n();
+  updateCarrierAppearance();
+  // reset transient result/error panels since their content is language-specific
+  document.getElementById('resVth').classList.remove('show');
+  document.getElementById('resCv').classList.remove('show');
+  hideError('errVth'); hideError('errCv');
+}
+
+// ---------- constants ----------
+const EPS0 = 8.8541878128e-12; // F/m
+const KB   = 1.380649e-23;     // J/K
+let areaComputed = false;
+
+// ---------- glow interaction ----------
+let activeGlowIds = [];
+function clearGlow(){
+  activeGlowIds.forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.classList.remove('glowing');
+  });
+  activeGlowIds = [];
+}
+function setGlow(targetStr){
+  clearGlow();
+  activeGlowIds = targetStr.trim().split(/\s+/).filter(Boolean);
+  activeGlowIds.forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.classList.add('glowing');
+  });
+}
+document.querySelectorAll('[data-target]').forEach(wrap=>{
+  const target = wrap.dataset.target;
+  const trigger = ()=> setGlow(target);
+  wrap.addEventListener('click', trigger);
+  wrap.querySelectorAll('input, select, textarea').forEach(ctrl=>{
+    ctrl.addEventListener('focus', trigger);
+  });
+});
+
+// ---------- carrier type visual update ----------
+const carrierSelect = document.getElementById('carrierType');
+const carrierSymbolPositions = [
+  [110,200],[160,220],[220,260],[300,250],[380,260],[460,250],
+  [520,220],[560,200],[150,300],[260,310],[400,310],[500,300]
+];
+function buildCarrierSymbols(){
+  const g = document.getElementById('carrier-symbols');
+  g.innerHTML = '';
+  carrierSymbolPositions.forEach(([x,y])=>{
+    const el = document.createElementNS('http://www.w3.org/2000/svg','text');
+    el.setAttribute('x', x); el.setAttribute('y', y);
+    el.textContent = '+';
+    g.appendChild(el);
+  });
+}
+function updateCarrierAppearance(){
+  const isP = carrierSelect.value === 'p-sub';
+  document.getElementById('substrate').setAttribute('fill', isP ? '#f8d7e0' : '#cfe8fb');
+  document.getElementById('source-region').setAttribute('fill', isP ? '#3b82f6' : '#ef4444');
+  document.getElementById('drain-region').setAttribute('fill', isP ? '#3b82f6' : '#ef4444');
+  document.querySelectorAll('#carrier-symbols text').forEach(el=>{
+    el.textContent = isP ? '+' : '−';
+    el.setAttribute('fill', isP ? '#c2185b' : '#1565c0');
+  });
+  document.getElementById('substrateLabel').textContent = isP ? t('substratePLabel') : t('substrateNLabel');
+  const doType = isP ? t('resultNa') : t('resultNd');
+  document.getElementById('resVthLabel').textContent = doType;
+  document.getElementById('resCvLabel').textContent = doType;
+}
+carrierSelect.addEventListener('change', updateCarrierAppearance);
+buildCarrierSymbols();
+
+// ---------- tabs ----------
+function switchTab(name){
+  document.getElementById('panelVth').classList.toggle('active', name==='vth');
+  document.getElementById('panelCv').classList.toggle('active', name==='cv');
+  document.getElementById('tabBtnVth').classList.toggle('active', name==='vth');
+  document.getElementById('tabBtnCv').classList.toggle('active', name==='cv');
+}
+
+// ---------- helpers ----------
+function fmt(v){
+  if(!isFinite(v)) return t('notComputable');
+  return v.toExponential(3) + ' cm⁻³';
+}
+function showError(id, msg){
+  const box = document.getElementById(id);
+  box.textContent = msg;
+  box.classList.add('show');
+}
+function hideError(id){
+  document.getElementById(id).classList.remove('show');
+}
+
+// ---------- Vth method ----------
+// Solve Na (or Nd) from: |Vth - Vfb| = 2*phiF + sqrt(2*q*epsSi*Na*2*phiF) / Cox
+// phiF = (kT/q) * ln(Na/ni),  Na, ni in m^-3
+function computeVth(){
+  hideError('errVth');
+  document.getElementById('resVth').classList.remove('show');
+  try{
+    const Vth   = parseFloat(document.getElementById('inVth').value);
+    const Vfb   = parseFloat(document.getElementById('inVfb').value);
+    const toxNm = parseFloat(document.getElementById('inTox').value);
+    const epsOxR= parseFloat(document.getElementById('inEox').value);
+    const epsSiR= parseFloat(document.getElementById('inEpsSi').value);
+    const niCm3 = parseFloat(document.getElementById('inNi').value);
+    const T     = parseFloat(document.getElementById('inT').value);
+    const q     = parseFloat(document.getElementById('inQ').value);
+
+    [Vth,Vfb,toxNm,epsOxR,epsSiR,niCm3,T,q].forEach(v=>{
+      if(!isFinite(v)) throw new Error(t('errAllNumbers'));
+    });
+    if(toxNm<=0 || epsOxR<=0 || epsSiR<=0 || niCm3<=0 || T<=0 || q<=0){
+      throw new Error(t('errPositive'));
+    }
+
+    const tox = toxNm * 1e-9;
+    const Cox = epsOxR * EPS0 / tox;      // F/m^2
+    const VT  = (KB * T) / q;              // thermal voltage, V
+    const ni  = niCm3 * 1e6;               // m^-3
+    const target = Math.abs(Vth - Vfb);
+
+    if(target <= 0){
+      throw new Error(t('errSameVth'));
+    }
+
+    function f(logNa){
+      const Na = Math.pow(10, logNa);
+      const phiF = VT * Math.log(Na/ni);
+      if(phiF <= 0) return -target; // Na too small
+      const rhs = 2*phiF + Math.sqrt(2*q*epsSiR*EPS0*Na*2*phiF) / Cox;
+      return rhs - target;
+    }
+
+    let lo = 18, hi = 27; // log10(Na in m^-3), covers 1e12 ~ 1e21 cm^-3
+    if(f(lo) > 0 || f(hi) < 0){
+      throw new Error(t('errNoRoot'));
+    }
+    for(let i=0;i<100;i++){
+      const mid = (lo+hi)/2;
+      if(f(mid) < 0) lo = mid; else hi = mid;
+    }
+    const Na_m3  = Math.pow(10, (lo+hi)/2);
+    const Na_cm3 = Na_m3 / 1e6;
+    const phiF_final = VT * Math.log(Na_m3/ni);
+
+    document.getElementById('resVthValue').textContent = fmt(Na_cm3);
+    const line3 = LANG==='ko'
+      ? `|V_th − V_fb| = 2φ_F + √(2qε_si·N·2φ_F) / C_ox 를 N에 대해 수치적으로 역산`
+      : `Solved numerically for N from: |V_th − V_fb| = 2φ_F + √(2qε_si·N·2φ_F) / C_ox`;
+    document.getElementById('resVthFormula').innerHTML =
+      `C_ox = ε_ox·ε₀ / t_ox = ${Cox.toExponential(3)} F/m²<br>`+
+      `V_T (kT/q) = ${VT.toFixed(4)} V,  φ_F = ${phiF_final.toFixed(4)} V<br>`+
+      line3;
+    document.getElementById('resVth').classList.add('show');
+  }catch(e){
+    showError('errVth', e.message);
+  }
+}
+
+// ---------- C-V (Mott-Schottky) method ----------
+// 1/C^2 = 2(Vbi - V) / (q * epsSi * Na * A^2)  →  slope(1/C^2 vs V) = -2 / (q*epsSi*Na*A^2)
+function computeCv(){
+  hideError('errCv');
+  document.getElementById('resCv').classList.remove('show');
+  try{
+    const L_um  = parseFloat(document.getElementById('inL').value);
+    const W_um  = parseFloat(document.getElementById('inW').value);
+    const epsSiR= parseFloat(document.getElementById('inEpsSi2').value);
+    const q     = parseFloat(document.getElementById('inQ').value);
+    const capMul= parseFloat(document.getElementById('capUnit').value);
+
+    [L_um,W_um,epsSiR,q,capMul].forEach(v=>{
+      if(!isFinite(v)) throw new Error(t('errStructNumbers'));
+    });
+    if(L_um<=0 || W_um<=0 || epsSiR<=0 || q<=0) throw new Error(t('errStructPositive'));
+
+    const rawLines = document.getElementById('cvData').value.trim().split('\n');
+    const pts = [];
+    rawLines.forEach(line=>{
+      const parts = line.split(/[,\s]+/).filter(Boolean);
+      if(parts.length>=2){
+        const V = parseFloat(parts[0]);
+        const C = parseFloat(parts[1]) * capMul; // -> Farads
+        if(isFinite(V) && isFinite(C) && C>0){
+          pts.push([V, 1/(C*C)]);
+        }
+      }
+    });
+    if(pts.length < 2) throw new Error(t('errCvMin2'));
+
+    const n = pts.length;
+    let sumV=0,sumY=0,sumVV=0,sumVY=0;
+    pts.forEach(([V,Y])=>{ sumV+=V; sumY+=Y; sumVV+=V*V; sumVY+=V*Y; });
+    const denom = n*sumVV - sumV*sumV;
+    if(denom === 0) throw new Error(t('errSameV'));
+    const slope = (n*sumVY - sumV*sumY) / denom;
+    const intercept = (sumY - slope*sumV) / n;
+
+    if(slope === 0) throw new Error(t('errZeroSlope'));
+
+    const A_m2 = (W_um*1e-6) * (L_um*1e-6);
+    document.getElementById('areaPreview').value = (A_m2*1e12).toFixed(4) + ' μm²';
+    areaComputed = true;
+
+    const Na_m3 = 2 / (q * epsSiR * EPS0 * A_m2*A_m2 * Math.abs(slope));
+    const Na_cm3 = Na_m3 / 1e6;
+    const Vbi = -intercept/slope;
+
+    document.getElementById('resCvValue').textContent = fmt(Na_cm3);
+    const line1 = LANG==='ko'
+      ? `데이터 점 ${n}개, 1/C² vs V 회귀 기울기 = ${slope.toExponential(3)} F⁻²/V`
+      : `${n} data points, slope of 1/C² vs V regression = ${slope.toExponential(3)} F⁻²/V`;
+    const line4 = LANG==='ko'
+      ? `참고: 절편으로부터 추정한 built-in potential V_bi ≈ ${Vbi.toFixed(3)} V (부호/규약은 측정 조건에 따라 달라질 수 있음)`
+      : `Note: built-in potential estimated from the intercept, V_bi ≈ ${Vbi.toFixed(3)} V (sign convention may vary with the measurement setup)`;
+    document.getElementById('resCvFormula').innerHTML =
+      `${line1}<br>`+
+      `A = W×L = ${(A_m2*1e12).toFixed(3)} μm²<br>`+
+      `N = 2 / (q·ε_si·ε₀·A²·|slope|)<br>`+
+      line4;
+    document.getElementById('resCv').classList.add('show');
+  }catch(e){
+    showError('errCv', e.message);
+  }
+}
+
+// ---------- init ----------
+applyStaticI18n();
+updateCarrierAppearance();
+</script>
+</body>
+</html>
