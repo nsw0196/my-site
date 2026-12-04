@@ -620,11 +620,32 @@ CTF devices</p>
           <span class="font-mono text-xs text-muted mt-0.5 shrink-0 flex flex-col items-center w-10">
               <span>2026</span>
               </span>
-          <div>
+          <div class="flex-1 min-w-0">
             <p class="text-sm font-medium text-ink leading-relaxed" style="outline: none;">
               DIY Physics: Building Newtonian Mechanics from a Physics-Free Wasteland
             </p>
             <p class="text-xs text-muted mt-1" style="outline: none;">Sole Author & Illustrator · In Korean · <em>ISBN: 979-11-223278-0-9</em></p>
+                <!-- 펼쳐보기 -->
+            <details class="group mt-3 pdf-details">
+              <summary class="cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden text-xs font-mono text-accent hover:underline">
+                <span class="group-open:hidden">▸ View PDF</span>
+                <span class="hidden group-open:inline">▾ Hide PDF</span>
+              </summary>
+
+              <div class="pdf-viewer relative mt-3 border border-ink/10 rounded-sm bg-gray-50 outline-none"
+                  data-src="DIY_Physics.pdf" tabindex="0" style="touch-action: pan-y;">
+                <div class="pdf-stage flex justify-center items-center gap-1"
+                    style="padding: 12px 48px; min-height: 240px;">
+                  <span class="text-xs font-mono text-muted">Loading…</span>
+                </div>
+                <button type="button" aria-label="Previous pages"
+                        class="pdf-prev absolute top-1/2 -translate-y-1/2 left-2 w-8 h-8 rounded-full bg-white border border-ink/10 text-ink text-lg leading-none shadow-sm hover:border-accent hover:text-accent transition-colors"
+                        style="visibility:hidden;">‹</button>
+                <button type="button" aria-label="Next pages"
+                        class="pdf-next absolute top-1/2 -translate-y-1/2 right-2 w-8 h-8 rounded-full bg-white border border-ink/10 text-ink text-lg leading-none shadow-sm hover:border-accent hover:text-accent transition-colors"
+                        style="visibility:hidden;">›</button>
+              </div>
+            </details>  
           </div>
         </div>  
       </div>
@@ -735,5 +756,119 @@ CTF devices</p>
     requestAnimationFrame(animate);
   }
   animate();
+</script>
+<script>
+(() => {
+  const PDFJS_URL  = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  const WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const COVER_ALONE = false;   // true: 1페이지를 단독으로 (책처럼 1 | 2-3 | 4-5 ...)
+
+  let pdfjsPromise;
+  function loadPdfJs() {                       // 처음 펼칠 때만 라이브러리 로드
+    if (!pdfjsPromise) pdfjsPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = PDFJS_URL;
+      s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = WORKER_URL; resolve(pdfjsLib); };
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+    return pdfjsPromise;
+  }
+
+  async function initViewer(root) {
+    const stage = root.querySelector('.pdf-stage');
+    const prevBtn = root.querySelector('.pdf-prev');
+    const nextBtn = root.querySelector('.pdf-next');
+    let pdf, currentPage = 1, spreads = [], si = 0, token = 0;
+
+    try {
+      const lib = await loadPdfJs();
+      pdf = await lib.getDocument(root.dataset.src).promise;
+    } catch (e) {
+      stage.innerHTML = '<span class="text-xs font-mono text-muted">PDF를 불러오지 못했습니다.</span>';
+      return;
+    }
+
+    function buildSpreads(perView) {
+      const list = [];
+      let p = 1;
+      if (perView === 2 && COVER_ALONE) { list.push([1]); p = 2; }
+      for (; p <= pdf.numPages; p += perView) {
+        list.push(Array.from({ length: perView }, (_, k) => p + k).filter(n => n <= pdf.numPages));
+      }
+      return list;
+    }
+
+    async function render() {
+      const my = ++token;
+      const perView = root.clientWidth < 640 ? 1 : 2;   // 좁은 화면은 1페이지
+      spreads = buildSpreads(perView);
+      si = Math.max(0, spreads.findIndex(sp => sp.includes(currentPage)));
+
+      const avail = root.clientWidth - 96;               // 좌우 화살표 여백 제외
+      const w = Math.floor(avail / perView) - (perView === 2 ? 2 : 0);
+      const dpr = window.devicePixelRatio || 1;
+      const canvases = [];
+
+      for (const n of spreads[si]) {
+        const page = await pdf.getPage(n);
+        if (my !== token) return;
+        const base = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: (w / base.width) * dpr });
+        const c = document.createElement('canvas');
+        c.width = vp.width;  c.height = vp.height;
+        c.style.width = (vp.width / dpr) + 'px';
+        c.style.height = (vp.height / dpr) + 'px';
+        c.className = 'bg-white shadow-sm';
+        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+        if (my !== token) return;
+        canvases.push(c);
+      }
+      stage.replaceChildren(...canvases);
+      prevBtn.style.visibility = si > 0 ? 'visible' : 'hidden';
+      nextBtn.style.visibility = si < spreads.length - 1 ? 'visible' : 'hidden';
+    }
+
+    function go(delta) {
+      const next = si + delta;
+      if (next < 0 || next >= spreads.length) return;
+      currentPage = spreads[next][0];
+      render();
+    }
+
+    prevBtn.onclick = () => go(-1);
+    nextBtn.onclick = () => go(1);
+    root.addEventListener('keydown', e => {              // 뷰어 클릭 후 ← → 키
+      if (e.key === 'ArrowLeft') go(-1);
+      if (e.key === 'ArrowRight') go(1);
+    });
+    let x0 = null;                                       // 모바일 스와이프
+    root.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    root.addEventListener('touchend', e => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+      x0 = null;
+    });
+
+    let timer;
+    window.addEventListener('resize', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (root.offsetParent) render(); }, 200);
+    });
+
+    render();
+  }
+
+  document.querySelectorAll('details.pdf-details').forEach(d => {
+    d.addEventListener('toggle', () => {
+      const root = d.querySelector('.pdf-viewer');
+      if (d.open && !root.dataset.ready) {               // 처음 펼칠 때 한 번만 초기화
+        root.dataset.ready = '1';
+        initViewer(root);
+      }
+    });
+  });
+})();
 </script>
 </body></html>
