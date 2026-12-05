@@ -37,8 +37,11 @@
     }
   </script>
   <style>
-    html, body { min-width: 1280px; }   /* 추가 */
-    html { background: #f7f4ef; color: #0f0f0f; }
+    html, body { min-width: 1324px; }   /* 1024(콘텐츠) + 300(사진 자리) */
+    .max-w-5xl {
+      margin-left: max(300px, calc((100% - 1024px) / 2)) !important;
+      margin-right: auto !important;
+    }
     .delay-100 { animation-delay: 0.1s; }
     .delay-200 { animation-delay: 0.2s; }
     .delay-300 { animation-delay: 0.3s; }
@@ -878,15 +881,16 @@ CTF devices</p>
 <script>
 (() => {
   const img = document.getElementById('profile-img');
-  const anchor = document.querySelector('header .max-w-5xl');  // Hero 콘텐츠 영역
-  const OFFSET_X = -300;     // 콘텐츠 왼쪽 끝에서 사진까지 거리(px). 오른쪽이면 +, 왼쪽이면 -
-  const OFFSET_Y = -150;  // 화면 세로 중앙 기준 위치(px). 사진 높이의 절반이면 중앙 정렬
+  const anchor = document.querySelector('header .max-w-5xl');
+  const OFFSET_X = -300;   // 기준위치에서 고정 이동 거리
+  const OFFSET_Y = -150;
 
   function place() {
     const r = anchor.getBoundingClientRect();
-    img.style.left = (r.left + OFFSET_X) + 'px';
+    img.style.left = (r.left + OFFSET_X) + 'px';          // 클램프 없음
     img.style.top  = `calc(50vh + ${OFFSET_Y}px)`;
   }
+
   place();
   window.addEventListener('resize', place);
   window.addEventListener('scroll', place, { passive: true });
