@@ -37,10 +37,10 @@
     }
   </script>
   <style>
-    html, body { min-width: 1324px; }   /* 1024(콘텐츠) + 300(사진 자리) */
+    html, body { min-width: 1624px; }   /* 300 + 1024 + 300 */
     .max-w-5xl {
-      margin-left: max(300px, calc((100% - 1024px) / 2)) !important;
-      margin-right: auto !important;
+      margin-left:  max(300px, calc((100% - 1024px) / 2)) !important;
+      margin-right: max(300px, calc((100% - 1024px) / 2)) !important;
     }
     .delay-100 { animation-delay: 0.1s; }
     .delay-200 { animation-delay: 0.2s; }
@@ -200,12 +200,17 @@
   <section id="about" class="py-24 border-t border-ink/10 bg-white relative z-10">
     <div class="max-w-5xl mx-auto px-6">
       <div class="reveal grid md:grid-cols-3 gap-12 visible">
-        <div>
-          <p class="font-mono text-xs text-highlight uppercase tracking-widest mb-3" style="outline: none; color: rgb(101, 116, 118);">01 / About</p>
-          <h2 class="font-display text-3xl" style="outline: none; border-radius: 2px;">Good Vibrations</h2>
-          <div class="divider mt-4"></div>
-          <!-- 추가할 사진 -->
-          <img src="Graphical_Abstract.png" alt="Graphical_Abstract" class="w-full h-64 object-cover rounded-sm border border-ink/10 mt-6" />
+        <div class="relative">
+
+          <!-- 배경 사진: 테두리 없음, 크게, 반투명 -->
+          <img src="drums.png" alt="Sangwoo Nam"
+              class="absolute rounded-sm object-cover pointer-events-none"
+              style="max-width:none; z-index:0; top:100px; left:-160px; width:500px; height:420px; opacity:0.4;" />
+
+          <!-- 기존 텍스트들을 사진 위로 올림 -->
+          <p class="relative font-mono text-xs text-highlight uppercase tracking-widest mb-3" style="z-index:1;">01 / About</p>
+          <h2 class="relative font-display text-3xl" style="z-index:1;">Good Vibrations</h2>
+          <div class="divider mt-4 relative" style="z-index:1;"></div>
         </div>
         <div class="md:col-span-2 space-y-4 text-muted leading-relaxed">
           <p style="outline: none; border-radius: 2px;">For me, vibration is more than a physical phenomenon — it is a language connecting music, matter, and technology.
