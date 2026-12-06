@@ -204,9 +204,14 @@
         <div class="relative">
 
           <!-- 배경 사진: 테두리 없음, 크게, 반투명 -->
-          <img src="drums2.png" alt="Sangwoo Nam"
-              class="absolute rounded-sm object-cover pointer-events-none"
-              style="max-width:none; z-index:0; top:90px; left:-160px; width:500px; height:480px; opacity:0.5;" />
+          <figure class="absolute pointer-events-none" style="z-index:0; top:90px; left:-160px; width:500px;">
+            <img src="drums2.png" alt="Sangwoo Nam"
+                class="block rounded-sm object-cover"
+                style="max-width:none; width:500px; height:480px; opacity:0.5;" />
+            <figcaption class="absolute left-60 bottom-10 text-xs font-mono text-ink">
+              Me on drums on graduation day (2023)
+            </figcaption>
+          </figure>
 
           <!-- 기존 텍스트들을 사진 위로 올림 -->
           <p class="relative font-mono text-xs text-highlight uppercase tracking-widest mb-3" style="z-index:1;">01 / About</p>
