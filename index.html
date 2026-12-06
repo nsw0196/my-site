@@ -127,15 +127,16 @@
  -->
 
   <!-- ── HERO ── -->
-  <header id="home" class="min-h-screen flex items-center pt-14" style="padding-top: 48px;">
+  <header id="home" class="flex items-center pt-14" style="padding-top: 48px; height: 800px;">
     <div class="max-w-5xl mx-auto px-6 py-20 grid md:grid-cols-5 gap-12 items-center">
 
       <!-- 텍스트 -->
       <div class="md:col-span-3 space-y-6 relative">
 
         <!-- 배경 사진 -->
-        <img img id="profile-img" src="sangwoo.jpg" alt="Sangwoo Nam" class="rounded-full object-cover opacity-50" style="position:fixed; top:300px; left:100px; width:300px; height:300px;  z-index:0;
-            transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);" />
+        <img id="profile-img" src="sangwoo.jpg" alt="Sangwoo Nam" class="rounded-full object-cover opacity-50"
+            style="position:fixed; top:300px; left:100px; width:300px; height:300px; z-index:0;
+                    transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);" />
 
         <p class="relative animate-fade-up font-mono text-sm text-highlight uppercase tracking-widest" style="z-index:1; outline: none; border-radius: 2px; color: rgb(101, 116, 118);">
           Physics · Semiconductor Engineering
@@ -708,30 +709,28 @@ CTF devices</p>
 <script defer="" src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;89823c74df044feb85f3131d9fc87c1a&quot;,&quot;r&quot;:1,&quot;server_timing&quot;:{&quot;name&quot;:{&quot;cfCacheStatus&quot;:true,&quot;cfEdge&quot;:true,&quot;cfExtPri&quot;:true,&quot;cfL4&quot;:true,&quot;cfOrigin&quot;:true,&quot;cfSpeedBrain&quot;:true},&quot;location_startswith&quot;:null}}" crossorigin="anonymous"></script>
 <script>
   const img = document.getElementById('profile-img');
-  const startTop = 120;   // 초기 top 위치
-  const endTop = 300;     // Contact 섹션에서의 최종 top 위치
-  const maxMove = 150;    // 최대 이동 거리
+  const START_TOP = 300;        // 맨 위에서의 top(px). 인라인 top과 같은 값
+  const END_FROM_BOTTOM = 450;  // 맨 아래에서 사진 윗변이 창 아래쪽에서 떨어진 거리(px)
 
   let currentY = 0;
   let targetY = 0;
 
-  window.addEventListener('scroll', () => {
-    const scrollY = window.scrollY;
-    const contact = document.getElementById('contact');
-    const contactTop = contact.offsetTop;
+  function updateTarget() {
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = maxScroll > 0 ? Math.min(window.scrollY / maxScroll, 1) : 0;
+    const endTop = window.innerHeight - END_FROM_BOTTOM;   // 창 아래쪽 기준 최종 top
+    targetY = progress * (endTop - START_TOP);
+  }
 
-    // 스크롤 진행도 0~1
-    const progress = Math.min(scrollY / contactTop, 1);
-
-    // 진행도에 따라 목표 위치 계산
-    targetY = progress * maxMove;
-  });
+  window.addEventListener('scroll', updateTarget, { passive: true });
+  window.addEventListener('resize', updateTarget);
 
   function animate() {
-    currentY += (targetY - currentY) * 0.08;  // 부드럽게 따라감
+    currentY += (targetY - currentY) * 0.08;
     img.style.transform = `translateY(${currentY}px)`;
     requestAnimationFrame(animate);
   }
+  updateTarget();
   animate();
 </script>
 <script>
@@ -856,10 +855,10 @@ CTF devices</p>
   const OFFSET_Y = -150;
 
   function place() {
-    const r = anchor.getBoundingClientRect();
-    img.style.left = (r.left + OFFSET_X) + 'px';          // 클램프 없음
-    img.style.top  = `calc(50vh + ${OFFSET_Y}px)`;
-  }
+  const r = anchor.getBoundingClientRect();
+  img.style.left = (r.left + OFFSET_X) + 'px';
+  // img.style.top 줄 삭제: 인라인의 top:300px 사용
+}
 
   place();
   window.addEventListener('resize', place);
